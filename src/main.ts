@@ -1,4 +1,4 @@
-import { type App, debounce, type Debouncer, Notice, Plugin, type PluginManifest, requestUrl, WorkspaceLeaf } from "obsidian";
+import { type App, debounce, type Debouncer, getLanguage, Notice, Plugin, type PluginManifest, requestUrl, WorkspaceLeaf } from "obsidian";
 import { DEFAULT_SETTINGS, EndpointType, type ITracksPluginSettings } from "./settings/Settings";
 import { MainViewModel, VIEW_TYPE_MAIN } from "./views/MainViewModel";
 import { initializeLocalization } from "./main.localization";
@@ -14,6 +14,10 @@ import { Logger } from "./utils/Logger";
 import { type IMessenger } from "./messenger/IMessenger";
 import { DoNothingAdapter } from "./adapters/DoNothingAdapter";
 
+/**
+ * This is the main class of the TracksPlugin.
+ * It manages the initial setup, configuration and reacts to events.
+ */
 export default class TracksPlugin extends Plugin {
   private static readonly DEFAULT_NOTICE_TIME: number = 3000;
   private static readonly ERROR_NOTICE_TIME: number = 15000;
@@ -34,7 +38,8 @@ export default class TracksPlugin extends Plugin {
 
     this.logger.initialize(this.messenger);
 
-    initializeLocalization();
+    let appLanguage = getLanguage();
+    initializeLocalization(appLanguage);
     this.registerEvents();
   }
 
@@ -50,10 +55,11 @@ export default class TracksPlugin extends Plugin {
       }
     );
 
-    this.messenger.on("update_task", task => {
-        const clone = Helpers.clone(task);
+    this.messenger.on("update_task", async (task) => {
+        const clonedTask = Helpers.clone(task);
         const adapter = this.getAdapter();
-        new EditTaskModal(this.app, adapter, clone, this.messenger).open();
+        const contexts = await adapter.getActiveContextsFromCache();
+        new EditTaskModal(this.app, adapter, this.messenger, clonedTask, contexts).open();
       }
     );
 
@@ -110,9 +116,10 @@ export default class TracksPlugin extends Plugin {
     this.addCommand({
       id: "create-task",
       name: t("commands.create-task"),
-      callback: () => {
+      callback: async () => {
         const adapter = this.getAdapter();
-        new CreateTaskModal(this.app, adapter, this.messenger).open();
+        const contexts = await adapter.getActiveContextsFromCache();
+        new CreateTaskModal(this.app, adapter, this.messenger, contexts).open();
       }
     })
   }
@@ -122,11 +129,10 @@ export default class TracksPlugin extends Plugin {
   }
 
   async loadSettingsAndInitialize() {
-    this.settings = Object.assign({}, DEFAULT_SETTINGS, await this.loadData());
+    this.settings = Object.assign({}, DEFAULT_SETTINGS, await this.loadData()) as ITracksPluginSettings;
 
     this.logger.setLoggers(this.settings.debugEnableConsoleLogging);
   }
-
 
   saveData(data: any): Promise<void> {
     // We changed the settings to use Obsidian's declarative API.
@@ -136,14 +142,13 @@ export default class TracksPlugin extends Plugin {
     return super.saveData(data);
   }
 
-
-
   private getAdapter(): ITaskAdapter {
     if (this.adapter == null) {
       let endpointType = this.settings.endpointType;
       switch (this.settings.endpointType) {
         case EndpointType.Tracks:
-          this.adapter = new TracksAdapter(this.settings.endpointUrl, this.settings.getBasicToken(this.app, this.messenger), requestUrl, this.messenger, this.logger);
+          let token = Helpers.createBasicToken(this.app, this.messenger, this.settings);
+          this.adapter = new TracksAdapter(this.settings.endpointUrl, token, requestUrl, this.messenger, this.logger);
           break;
 
         default:

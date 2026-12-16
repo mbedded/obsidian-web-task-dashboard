@@ -9,7 +9,10 @@ jobs:
   build:
     runs-on: ubuntu-latest
     permissions:
+      id-token: write
       contents: write
+      attestations: write
+      artifact-metadata: write
     steps:
       - uses: actions/checkout@v4
       
@@ -22,12 +25,16 @@ jobs:
         run: |
           npm install
           npm run build
-      
+
+      - name: Generate artifact attestation
+        uses: actions/attest@v4
+        with:
+          subject-path: 'main.js'
+
       - name: Create archive
         run: |
           REPO_NAME=$(basename ${{ github.repository }})
           git archive --format=tar.gz --prefix="${REPO_NAME}-${{ github.ref_name }}/" -o "${REPO_NAME}-${{ github.ref_name }}.tar.gz" HEAD
-      
       
       - name: Create release
         uses: softprops/action-gh-release@v2

@@ -8,16 +8,21 @@ import localizer from "./localizer/Localizer";
 
 const FALLBACK_LANGUAGE: string = "en"
 
-export function initializeLocalization() {
+/**
+ * Loads the available translations and sets the active language.
+ * Falls back to English when the requested language is empty or unavailable.
+ *
+ * @param language The language to activate.
+ */
+export function initializeLocalization(language: string) {
   // Setup languages
   const parsedTexts = new LocalizerParser().getParsedFiles();
   localizer.initialize(parsedTexts);
 
-  // Get UI language or fallback
-  let locale = window.localStorage.getItem("language");
-  if (!locale || !localizer.isLocale(locale)) {
-    locale = FALLBACK_LANGUAGE;
+  // Use app language or do fallback
+  if (!language || !localizer.isLocale(language)) {
+    language = FALLBACK_LANGUAGE;
   }
 
-  localizer.setLocale(locale);
+  localizer.setLocale(language);
 }
