@@ -12,6 +12,16 @@ function getInstance(token: string, doRequest: (request: RequestUrlParam | strin
   return new TracksAdapter(BASE_ADDRESS, token, doRequest, DoNothingMessenger.instance, NullLogger.instance);
 }
 
+function requestWithXml(text: string): (request: RequestUrlParam | string) => RequestUrlResponsePromise {
+  return () => Promise.resolve({
+    status: 200,
+    headers: {},
+    arrayBuffer: new ArrayBuffer(0),
+    json: null,
+    text
+  }) as unknown as RequestUrlResponsePromise;
+}
+
 describe("With empty token", () => {
   test("Instance can be created", () => {
     const sut = getInstance(EMPTY_TOKEN, emptyRequest)
@@ -64,6 +74,37 @@ describe("With valid token", () => {
   });
 })
 
+describe("Get active tasks", () => {
+  test("Returns an empty list when there are no todos", async () => {
+    const request = requestWithXml("<todos></todos>");
+    const sut = getInstance(TOKEN_LOCALHOST, request);
+
+    const result = await sut.getActiveTasks(1);
+
+    expect(result).toEqual([]);
+  });
+
+  test("Returns a single todo", async () => {
+    const request = requestWithXml("<todos><todo><id>11</id><context-id>2</context-id><description>One</description><notes>Details</notes></todo></todos>");
+    const sut = getInstance(TOKEN_LOCALHOST, request);
+
+    const result = await sut.getActiveTasks(2);
+
+    expect(result).toHaveLength(1);
+    expect(result[0]).toMatchObject({ id: 11, contextId: 2, title: "One", description: "Details" });
+  });
+
+  test("Returns multiple todos", async () => {
+    const request = requestWithXml("<todos><todo><id>11</id><context-id>2</context-id><description>One</description><notes>Details</notes></todo><todo><id>12</id><context-id>2</context-id><description>Two</description><notes>More details</notes></todo></todos>");
+    const sut = getInstance(TOKEN_LOCALHOST, request);
+
+    const result = await sut.getActiveTasks(2);
+
+    expect(result).toHaveLength(2);
+    expect(result.map((task) => task.id)).toEqual([11, 12]);
+  });
+});
+
 describe("Cache", () => {
   test("Get contexts should return cached items", async () => {
     // For test, we simply return a empty list.
@@ -82,7 +123,7 @@ describe("Cache", () => {
   });
 
   test("Reset cache causes new requests", async () =>{
-    // For test, we simply return a empty list.
+    // For test, we simply return an empty list.
     const fetchMock = vi.fn().mockReturnValue([]);
     const sut = getInstance(TOKEN_LOCALHOST, fetchMock);
 

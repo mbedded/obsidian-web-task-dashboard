@@ -73,7 +73,7 @@ export class TracksAdapter implements ITaskAdapter {
   }
 
   public async getActiveContexts(): Promise<ContextItem[]> {
-    let contextAsJson;
+    let contextAsJson: ContextResponse;
     try {
       const response = await this.doRequest({
         url: `${this.baseUrl}/contexts.xml`,
@@ -83,7 +83,7 @@ export class TracksAdapter implements ITaskAdapter {
         }
       });
 
-      contextAsJson = this.xmlParser.parse(response.text);
+      contextAsJson = this.xmlParser.parse(response.text) as ContextResponse;
     } catch (e) {
       this.messenger.send("show_notice_error", t("notice.error-getting-contexts"));
       this.logger.error("Error getting contexts", e)
@@ -116,7 +116,7 @@ export class TracksAdapter implements ITaskAdapter {
   }
 
   public async getActiveTasks(contextId: number): Promise<TaskItem[]> {
-    let responseAsXml;
+    let responseAsXml: TasksResponse;
     try {
       const response = await this.doRequest({
         url: `${this.baseUrl}/contexts/${contextId}/todos.xml?limit_to_active_todos=1`,
@@ -126,7 +126,7 @@ export class TracksAdapter implements ITaskAdapter {
         }
       });
 
-      responseAsXml = this.xmlParser.parse(response.text);
+      responseAsXml = this.xmlParser.parse(response.text) as TasksResponse;
     } catch (e) {
       this.messenger.send("show_notice_error", t("notice.error-getting-tasks"));
       this.logger.error("Error getting tasks", e);
@@ -243,3 +243,11 @@ export class TracksAdapter implements ITaskAdapter {
     this.activeContexts = null;
   }
 }
+
+// These are some helpers to avoid the "unsafe member access of any typed value"
+// reported by @typescript-eslint/no-unsafe-assignment.
+type ParsedContext = { id: number; name: unknown; state: string };
+type ContextResponse = { contexts?: { context?: ParsedContext | ParsedContext[] }; };
+type ParsedTask = { id: number; "context-id": number; description: unknown; notes: unknown };
+type TasksResponse = { todos?: { todo?: ParsedTask | ParsedTask[] }; };
+

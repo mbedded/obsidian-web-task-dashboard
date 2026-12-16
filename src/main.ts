@@ -129,11 +129,10 @@ export default class TracksPlugin extends Plugin {
   }
 
   async loadSettingsAndInitialize() {
-    this.settings = Object.assign({}, DEFAULT_SETTINGS, await this.loadData());
+    this.settings = Object.assign({}, DEFAULT_SETTINGS, await this.loadData()) as ITracksPluginSettings;
 
     this.logger.setLoggers(this.settings.debugEnableConsoleLogging);
   }
-
 
   saveData(data: any): Promise<void> {
     // We changed the settings to use Obsidian's declarative API.
@@ -142,7 +141,6 @@ export default class TracksPlugin extends Plugin {
     this.notifySettingsChanged();
     return super.saveData(data);
   }
-
 
   private getAdapter(): ITaskAdapter {
     if (this.adapter == null) {
