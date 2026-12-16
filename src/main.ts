@@ -1,4 +1,4 @@
-import { type App, debounce, type Debouncer, Notice, Plugin, type PluginManifest, requestUrl, WorkspaceLeaf } from "obsidian";
+import { type App, debounce, type Debouncer, getLanguage, Notice, Plugin, type PluginManifest, requestUrl, WorkspaceLeaf } from "obsidian";
 import { DEFAULT_SETTINGS, EndpointType, type ITracksPluginSettings } from "./settings/Settings";
 import { MainViewModel, VIEW_TYPE_MAIN } from "./views/MainViewModel";
 import { initializeLocalization } from "./main.localization";
@@ -38,7 +38,8 @@ export default class TracksPlugin extends Plugin {
 
     this.logger.initialize(this.messenger);
 
-    initializeLocalization();
+    let appLanguage = getLanguage();
+    initializeLocalization(appLanguage);
     this.registerEvents();
   }
 
