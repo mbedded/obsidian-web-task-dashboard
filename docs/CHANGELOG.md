@@ -5,6 +5,36 @@ It serves as a reference for tracking version history and release details.
 
 [See the latest release in GitHub.](https://github.com/mbedded/obsidian-web-task-dashboard/releases/latest)
 
+## Version 2.x
+
+### 2.0.0
+
+**Breaking change:** This plugin uses Obsidian's Keychain to store sensitive values like passwords and tokens.
+The settings storage format has also changed.
+
+If you’re upgrading from a previous version, follow these steps:
+
+- Quit Obsidian.
+- Delete `<VAULT>/.obsidian/plugins/web-task-dashboard/data.json`.
+- Start Obsidian and reconfigure the plugin.
+
+If you haven’t used a version before, no action is needed.
+
+#### Features
+
+- Use Obsidian's keychain to store the token/password needed for Tracks.
+- Add cache to open dialogs for "create task" and "edit task" quicker.
+
+#### Fixes
+
+- Apply changed settings immediately. If the dashboard is open, it will be closed.
+
+#### Other
+
+- Require Obsidian 1.14.4 or later for Keychain compatibility.
+- Replace obsolete methods to reduce future maintenance.
+- Refactor how settings are named and stored.
+
 ## Version 1.x
 
 ### [1.1.0](https://github.com/mbedded/obsidian-web-task-dashboard/releases/tag/1.1.0)
