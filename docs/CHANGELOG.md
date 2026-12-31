@@ -7,7 +7,7 @@ It serves as a reference for tracking version history and release details.
 
 ## Version 2.x
 
-### 2.0.0
+### [2.0.0](https://github.com/mbedded/obsidian-web-task-dashboard/releases/tag/2.0.0)
 
 **Breaking change:** This plugin uses Obsidian's Keychain to store sensitive values like passwords and tokens.
 The settings storage format has also changed.
